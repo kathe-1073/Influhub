@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>網紅端 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2>我的邀約收件匣 📬</h2>
+        <p class="subtitle">查看商家發來的合作邀約並回覆</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>品牌</th><th>產品</th><th>邀約內容</th><th>狀態</th><th style="text-align:right;">操作</th></tr>
+        </thead>
+        <tbody id="inbox"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+          <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+        </svg>
+        <p>目前沒有邀約，請等待商家發出邀請。</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("influencer");
+
+(async function init() {
+  const list = await apiGet("/campaigns");
+  const tbody = document.getElementById("inbox");
+  if (!list || list.length === 0) {
+    document.querySelector("table").style.display = "none";
+    document.getElementById("emptyState").style.display = "block";
+    return;
+  }
+
+  tbody.innerHTML = "";
+  list.forEach(c => {
+    const tr = document.createElement("tr");
+    const statusLabel = c.status === 'completed' ? '已完成' : c.status === 'replied' ? '已回覆' : '已邀約';
+    tr.innerHTML = `
+      <td><strong>${c.brand_name}</strong></td>
+      <td>${c.product || "-"}</td>
+      <td style="max-width:380px;color:var(--text-secondary);font-size:13px;">
+        ${(c.invitation || "").substring(0, 80)}${(c.invitation||"").length>80?"...":""}
+      </td>
+      <td><span class="score-badge ${
+        c.status === 'completed' ? 'score-high' :
+        c.status === 'replied'   ? 'score-mid'  : 'score-low'
+      }">${statusLabel}</span></td>
+      <td style="text-align:right;">
+        ${c.status === 'invited'
+          ? `<button class="mini-btn" data-id="${c.id}" data-act="reply" style="color:var(--success);border-color:var(--success);">✓ 接受</button>`
+          : c.status === 'replied'
+          ? `<button class="mini-btn" data-id="${c.id}" data-act="complete">標記完成</button>`
+          : "—"}
+      </td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.querySelectorAll(".mini-btn[data-act]").forEach(b => {
+    b.addEventListener("click", async () => {
+      const newStatus = b.dataset.act === "reply" ? "replied" : "completed";
+      await apiPut("/campaigns/" + b.dataset.id, { status: newStatus });
+      toast("狀態已更新");
+      setTimeout(() => location.reload(), 600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

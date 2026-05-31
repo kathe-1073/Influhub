@@ -1,0 +1,23 @@
+# ============================================================
+# render.yaml — Render.com 自動部署設定
+#
+# 部署步驟：
+#   1. 把這個資料夾推到 GitHub
+#   2. 到 https://render.com 註冊
+#   3. New + → Blueprint → 連 GitHub repo
+#   4. Render 會讀到這個檔案，自動建立服務
+# ============================================================
+services:
+  - type: web
+    name: influhub
+    env: python
+    plan: free                       # 免費方案
+    region: singapore                # 離台灣最近，速度較快
+    buildCommand: "./build.sh"
+    startCommand: "cd backend && gunicorn -b 0.0.0.0:$PORT app:app --timeout 30"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      # OpenAI API Key 在 Render 後台手動填，不要寫在這
+      # - key: OPENAI_API_KEY
+      #   sync: false

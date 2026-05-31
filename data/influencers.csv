@@ -1,0 +1,41 @@
+id,name,name_en,platform,followers,avg_likes,category,hashtags,location,email,posts_per_week,language,tone,delivery_days,accepts_samples,accepts_commission,tags
+1,小美的美妝日記,Mei's Beauty Diary,Instagram,15000,1200,beauty,beauty makeup skincare lipstick,Taipei,beauty.mei@example.com,5,zh,friendly,5,1,1,美妝;學生族群
+2,健身狂人Kevin,Kevin Fitness,Instagram,28000,2500,fitness,fitness gym workout protein,Taipei,kevin.fit@example.com,4,zh,professional,7,1,0,健身;知識型
+3,咖啡控Anna,Coffee Lover Anna,Instagram,8500,950,coffee,coffee cafe latte espresso,Hsinchu,anna.coffee@example.com,6,zh,friendly,3,1,0,美食;咖啡
+4,旅行女孩小晴,Travel Girl Qing,Instagram,42000,3800,travel,travel adventure hiking japan,Kaohsiung,qing.travel@example.com,3,zh,fun,14,0,1,旅遊;生活
+5,科技阿宅Tony,Tech Geek Tony,YouTube,55000,4200,tech,tech gadget review smartphone,Taipei,tony.tech@example.com,2,zh,professional,10,1,1,3C;知識型
+6,美食探險隊,Food Adventure,Instagram,32000,2800,food,food yummy restaurant taiwan,Taichung,food.team@example.com,5,zh,fun,5,1,0,美食
+7,寵物日常Mia,Pet Daily Mia,Instagram,18000,2100,pets,pets cat dog cute animal,Taipei,mia.pets@example.com,7,zh,friendly,3,1,0,寵物;生活
+8,時尚穿搭Lily,Fashion OOTD Lily,Instagram,38000,3200,fashion,fashion ootd outfit style,Taipei,lily.fashion@example.com,4,zh,luxury,7,1,1,時尚;美妝
+9,學生創業家阿傑,Student Founder Jay,Instagram,5200,680,business,business startup student entrepreneur,Hsinchu,jay.biz@example.com,3,zh,professional,5,1,1,知識型;學生族群
+10,音樂創作Sara,Music Creator Sara,YouTube,22000,1800,music,music cover guitar singing,Taipei,sara.music@example.com,2,zh,fun,14,0,0,音樂;生活
+11,讀書會Lucy,Reading Club Lucy,Instagram,9500,890,books,books reading literature study,Taichung,lucy.books@example.com,4,zh,professional,7,1,0,知識型;學生族群
+12,攝影師Mark,Photographer Mark,Instagram,67000,5500,photography,photography camera portrait sony,Taipei,mark.photo@example.com,3,zh,luxury,10,1,0,攝影;3C
+13,清大學生日常,NTHU Daily,Instagram,3800,520,lifestyle,student campus nthu hsinchu daily,Hsinchu,nthu.daily@example.com,5,zh,fun,3,1,0,學生族群;生活
+14,健康食譜廚房,Healthy Recipes,Instagram,14000,1300,food,healthy food recipe cooking diet,Taipei,healthy.kitchen@example.com,4,zh,friendly,5,1,1,美食;健康
+15,遊戲實況王,Gaming King,YouTube,89000,7200,gaming,gaming esports stream pc,Taipei,gamer.king@example.com,5,zh,fun,7,1,1,遊戲;3C
+16,美妝小百科,Beauty Wiki,YouTube,33000,2900,beauty,beauty tutorial review cosmetics,Kaohsiung,beauty.wiki@example.com,3,zh,professional,7,1,1,美妝;知識型
+17,咖啡店巡禮,Cafe Tour,Instagram,11000,1050,coffee,coffee cafe hopping taipei,Taipei,cafe.tour@example.com,5,zh,friendly,3,1,0,美食;咖啡
+18,健身教練Jason,Coach Jason,Instagram,46000,3900,fitness,fitness coach training muscle,Taichung,jason.coach@example.com,4,zh,professional,7,1,1,健身;知識型
+19,文青書店,Literary Bookshop,Instagram,7800,720,books,books bookstore independent reading,Taipei,literary.shop@example.com,3,zh,luxury,7,1,0,知識型;生活
+20,3C評測達人,3C Reviewer,YouTube,72000,6100,tech,tech review unbox smartphone laptop,Taipei,3c.expert@example.com,2,zh,professional,10,1,1,3C;知識型
+21,小資女理財,Money Girl,Instagram,25000,2200,finance,finance investment saving stock,Taipei,money.girl@example.com,3,zh,professional,7,1,1,理財;知識型
+22,手作甜點屋,Handmade Dessert,Instagram,16500,1450,food,dessert baking handmade cake,Hsinchu,dessert.house@example.com,5,zh,friendly,3,1,0,美食;親子
+23,瑜珈老師Emma,Yoga Teacher Emma,Instagram,29000,2600,fitness,yoga meditation wellness mindful,Taipei,emma.yoga@example.com,4,zh,luxury,7,1,0,健身;生活
+24,交大生活誌,NYCU Life,Instagram,4500,610,lifestyle,student campus nctu hsinchu life,Hsinchu,nctu.life@example.com,4,zh,fun,3,1,0,學生族群;生活
+25,街拍時尚,Street Fashion,Instagram,51000,4100,fashion,streetwear fashion korean style,Taipei,street.fashion@example.com,5,zh,fun,5,1,0,時尚
+26,日系咖啡誌,JP Cafe Mag,Instagram,13500,1280,coffee,coffee japan style cafe matcha,Taichung,jp.coffee@example.com,4,zh,luxury,7,1,0,美食;咖啡
+27,程式新手筆記,Coder Note,Instagram,6200,540,tech,coding programming python beginner,Hsinchu,coder.note@example.com,3,zh,professional,7,1,0,3C;知識型;學生族群
+28,母嬰好物推,Mom Baby Picks,Instagram,21000,1900,parenting,baby mom kids product family,Taipei,mom.share@example.com,4,zh,friendly,5,1,1,親子
+29,美食外送王,Food Delivery King,Instagram,17500,1620,food,food delivery uber foodpanda,Taipei,food.delivery@example.com,6,zh,fun,3,0,1,美食
+30,清大美食地圖,NTHU Food Map,Instagram,3200,480,food,food nthu hsinchu student cheap,Hsinchu,nthu.food@example.com,5,zh,fun,3,1,0,美食;學生族群
+31,純素生活,Vegan Life,Instagram,12000,1180,food,vegan plantbased healthy lifestyle,Taipei,vegan.life@example.com,4,zh,friendly,5,1,1,美食;健康
+32,文具控筆記,Stationery Fan,Instagram,9800,920,lifestyle,stationery notebook journal student,Taichung,stationery.fan@example.com,5,zh,fun,5,1,0,學生族群;生活
+33,女孩護膚日記,Skincare Diary,Instagram,19500,1750,beauty,skincare serum moisturizer routine,Taipei,skin.care@example.com,4,zh,professional,7,1,1,美妝
+34,登山愛好者,Hiker TW,Instagram,24000,2100,travel,hiking mountain outdoor taiwan,Hualien,hiker.tw@example.com,3,zh,fun,14,1,0,旅遊;運動
+35,手沖咖啡師,Pour-over Barista,Instagram,8200,860,coffee,coffee handdrip beans brewing,Taipei,handdrip.master@example.com,4,zh,luxury,7,1,0,美食;咖啡
+36,Threads 時事女子,Threads News Girl,Threads,18000,2400,lifestyle,threads taiwan news daily,Taipei,threads.girl@example.com,7,zh,fun,2,0,0,生活;知識型
+37,TikTok 跳舞日常,Dance Daily,TikTok,68000,8500,music,tiktok dance trending fun,Taipei,dance.daily@example.com,6,zh,fun,3,1,0,音樂;生活
+38,YouTube Shorts 美食,Shorts Food,YouTube,42000,5200,food,shorts food cooking quick,Taichung,shorts.food@example.com,7,zh,fun,3,1,1,美食
+39,親子手作TV,Family Crafts TV,YouTube,31000,2700,parenting,parenting crafts diy kids family,Taipei,family.crafts@example.com,2,zh,friendly,7,1,1,親子;教育
+40,Threads 學生開箱,Threads Student Unbox,Threads,9200,1450,lifestyle,threads student unbox campus,Hsinchu,threads.student@example.com,5,zh,fun,2,1,0,學生族群;3C

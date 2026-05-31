@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>合作管理 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2>合作管理</h2>
+        <p class="subtitle">追蹤每筆合作的進度，可拖拉卡片改變狀態</p>
+      </div>
+    </div>
+
+    <div class="kanban">
+      <div class="kanban-col" data-status="invited">
+        <h3>📨 已邀約 <span class="col-count" id="cnt-invited">0</span></h3>
+        <div class="col-body" id="col-invited"></div>
+      </div>
+      <div class="kanban-col" data-status="replied">
+        <h3>💬 已回覆 <span class="col-count" id="cnt-replied">0</span></h3>
+        <div class="col-body" id="col-replied"></div>
+      </div>
+      <div class="kanban-col" data-status="completed">
+        <h3>✅ 已完成 <span class="col-count" id="cnt-completed">0</span></h3>
+        <div class="col-body" id="col-completed"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("kanban");
+
+async function loadCampaigns() {
+  const list = await apiGet("/campaigns");
+  const counts = { invited: 0, replied: 0, completed: 0 };
+
+  ["invited", "replied", "completed"].forEach(s => {
+    document.getElementById("col-" + s).innerHTML = "";
+  });
+
+  list.forEach(c => {
+    const col = document.getElementById("col-" + c.status);
+    if (!col) return;
+    counts[c.status] = (counts[c.status] || 0) + 1;
+
+    const card = document.createElement("div");
+    card.className = "kanban-card";
+    card.draggable = true;
+    card.dataset.id = c.id;
+    card.innerHTML = `
+      <div class="title">${c.influencer_name}</div>
+      <div class="meta">${c.product || "未指定產品"} · ${(c.created_at || "").substring(5,16)}</div>
+      <div class="actions">
+        ${c.status !== "replied"   ? '<button class="mini-btn" data-to="replied">→ 已回覆</button>' : ""}
+        ${c.status !== "completed" ? '<button class="mini-btn" data-to="completed">→ 已完成</button>' : ""}
+        <button class="mini-btn" data-del="1" style="color:var(--danger);">刪除</button>
+      </div>`;
+
+    card.querySelectorAll(".mini-btn[data-to]").forEach(b => {
+      b.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        await apiPut("/campaigns/" + c.id, { status: b.dataset.to });
+        toast("狀態已更新");
+        loadCampaigns();
+      });
+    });
+    card.querySelector(".mini-btn[data-del]").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!confirm("確定要刪除這筆合作？")) return;
+      await apiDelete("/campaigns/" + c.id);
+      toast("已刪除", "info");
+      loadCampaigns();
+    });
+
+    card.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("id", c.id);
+      card.style.opacity = "0.5";
+    });
+    card.addEventListener("dragend", e => {
+      card.style.opacity = "1";
+    });
+    col.appendChild(card);
+  });
+
+  document.getElementById("cnt-invited").textContent   = counts.invited;
+  document.getElementById("cnt-replied").textContent   = counts.replied;
+  document.getElementById("cnt-completed").textContent = counts.completed;
+}
+
+document.querySelectorAll(".kanban-col").forEach(col => {
+  col.addEventListener("dragover", e => {
+    e.preventDefault();
+    col.classList.add("drag-over");
+  });
+  col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+  col.addEventListener("drop", async e => {
+    e.preventDefault();
+    col.classList.remove("drag-over");
+    const id = e.dataTransfer.getData("id");
+    const newStatus = col.dataset.status;
+    await apiPut("/campaigns/" + id, { status: newStatus });
+    toast(`狀態已改為「${newStatus === 'replied' ? '已回覆' : newStatus === 'completed' ? '已完成' : '已邀約'}」`);
+    loadCampaigns();
+  });
+});
+
+loadCampaigns();
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>我的應徵 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2 data-i18n="myapps.title">我的應徵 📨</h2>
+        <p class="subtitle" data-i18n="myapps.subtitle">追蹤所有送出的應徵申請與審核狀態</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label" data-i18n="myapps.total">總應徵數</div><div class="value" id="kpi-total">0</div></div>
+      <div class="kpi"><div class="label" data-i18n="myapps.pending">審核中</div><div class="value" id="kpi-pending" style="color:var(--warning);">0</div></div>
+      <div class="kpi"><div class="label" data-i18n="myapps.accepted">已錄取</div><div class="value" id="kpi-accepted" style="color:var(--success);">0</div></div>
+      <div class="kpi"><div class="label" data-i18n="myapps.rejected">已婉拒</div><div class="value" id="kpi-rejected">0</div></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>商機</th>
+            <th>品牌</th>
+            <th>類別</th>
+            <th>期望報酬</th>
+            <th>送出時間</th>
+            <th>狀態</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="appsList"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+        <p data-i18n="myapps.empty">還沒有送出任何應徵</p>
+        <a href="marketplace.html" style="display:inline-block;margin-top:8px;" data-i18n="myapps.goMarket">去商機市集逛逛 →</a>
+      </div>
+    </div>
+
+    <!-- 狀態流程說明 -->
+    <div class="card" style="margin-top:20px;background:var(--gradient-soft);">
+      <h3 style="font-size:14px;margin-bottom:10px;">📌 應徵狀態流程</h3>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
+        <span class="score-badge status-pending">⏳ 待審核</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="score-badge status-pending">🔍 審核中</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="score-badge status-pending">📋 需補件</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="score-badge status-accepted">✅ 已錄取</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="score-badge status-accepted">💰 付款中</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="score-badge status-accepted">💵 已付款</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span class="score-badge status-accepted">🏁 已完成</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("my-apps");
+const myName = getUser().name || "我";
+
+const STATUS_LABELS = {
+  pending: "⏳ 待審核", reviewing: "🔍 審核中", need_docs: "📋 需補件",
+  accepted: "✅ 已錄取", rejected: "❌ 已婉拒",
+  payment_pending: "💰 付款中", paid: "💵 已付款", completed: "🏁 已完成",
+};
+const STATUS_CLASS = {
+  pending: "status-pending", reviewing: "status-pending", need_docs: "status-pending",
+  accepted: "status-accepted", rejected: "status-rejected",
+  payment_pending: "status-accepted", paid: "status-accepted", completed: "status-accepted",
+};
+
+(async function init() {
+  const list = await apiGet("/applications?influencer=" + encodeURIComponent(myName));
+  const tbody = document.getElementById("appsList");
+  const empty = document.getElementById("emptyState");
+
+  const counts = { pending: 0, reviewing: 0, need_docs: 0, accepted: 0,
+                   rejected: 0, payment_pending: 0, paid: 0, completed: 0 };
+  list.forEach(a => { counts[a.status] = (counts[a.status] || 0) + 1; });
+
+  document.getElementById("kpi-total").textContent    = list.length;
+  document.getElementById("kpi-pending").textContent  =
+    counts.pending + counts.reviewing + counts.need_docs;
+  document.getElementById("kpi-accepted").textContent =
+    counts.accepted + counts.payment_pending + counts.paid + counts.completed;
+  document.getElementById("kpi-rejected").textContent = counts.rejected;
+
+  if (list.length === 0) {
+    document.querySelector("table").style.display = "none";
+    empty.style.display = "block";
+    return;
+  }
+
+  tbody.innerHTML = "";
+  const lang = getLang();
+  list.forEach(a => {
+    const tr = document.createElement("tr");
+    const title = (lang === "en" && a.opp_title_en) ? a.opp_title_en : a.opp_title;
+    const badge = `<span class="score-badge ${STATUS_CLASS[a.status] || 'status-pending'}">${STATUS_LABELS[a.status] || a.status}</span>`;
+    tr.innerHTML = `
+      <td><strong>${title || "(已刪除)"}</strong></td>
+      <td>${a.opp_brand || "-"}</td>
+      <td><span class="opp-tag category" style="font-size:11px;">${a.opp_category || "-"}</span></td>
+      <td><strong style="color:var(--success);">NT$ ${(a.proposed_rate || 0).toLocaleString()}</strong></td>
+      <td style="color:var(--text-muted);font-size:13px;">${(a.created_at || "").substring(0,16)}</td>
+      <td>${badge}</td>
+      <td>${a.status === 'pending' || a.status === 'reviewing' || a.status === 'need_docs' ?
+        `<button class="mini-btn" data-del="${a.id}" style="color:var(--danger);">撤回</button>` : ""}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.querySelectorAll("[data-del]").forEach(b => {
+    b.addEventListener("click", async () => {
+      if (!confirm("確定要撤回這筆應徵？")) return;
+      await apiDelete("/applications/" + b.dataset.del);
+      toast("已撤回應徵", "info");
+      setTimeout(() => location.reload(), 600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

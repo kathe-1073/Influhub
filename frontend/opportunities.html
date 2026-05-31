@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>發布商機 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 6px 12px; border: 1px solid var(--border);
+  border-radius: 999px; font-size: 12px; cursor: pointer;
+  background: var(--surface); color: var(--text-secondary);
+  transition: 0.15s;
+  user-select: none;
+}
+.chip:hover { border-color: var(--primary-light); }
+.chip.active {
+  background: var(--gradient); color: #fff; border-color: transparent;
+}
+.toggle-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; background: var(--bg-hover);
+  border-radius: var(--radius-sm); font-size: 13px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2 data-i18n="opp.publish">發布商機</h2>
+        <p class="subtitle" data-i18n="opp.publishSub">發布合作活動，讓符合條件的創作者主動應徵</p>
+      </div>
+      <button class="btn btn-gradient" id="newBtn">
+        <span data-i18n="opp.newBtn">+ 發布新商機</span>
+      </button>
+    </div>
+
+    <div class="opp-grid" id="oppList"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+      </svg>
+      <p>還沒有發布任何商機</p>
+      <p style="margin-top:8px;font-size:13px;">點右上角「發布新商機」開始招募合作創作者</p>
+    </div>
+  </main>
+</div>
+
+<!-- 發布商機 Modal -->
+<div class="modal-bg" id="newModal">
+  <div class="modal" style="width:680px;">
+    <h3>📢 發布新商機</h3>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label data-i18n="opp.title">活動標題</label>
+        <input class="form-control" id="n_title" placeholder="例：尋找美妝創作者 — 新品口紅試色合作">
+      </div>
+      <div class="form-group">
+        <label data-i18n="opp.titleEn">英文標題 (選填)</label>
+        <input class="form-control" id="n_titleEn" placeholder="Find Beauty Creators">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="opp.desc">活動說明</label>
+      <textarea class="form-control" id="n_desc" rows="3"
+        placeholder="說明合作內容、要求、貼文形式..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="opp.platforms">平台需求（可多選）</label>
+      <div class="chip-group" id="platformChips">
+        <span class="chip" data-val="Instagram">📷 IG Reels</span>
+        <span class="chip" data-val="TikTok">🎵 TikTok</span>
+        <span class="chip" data-val="YouTube">▶️ YouTube Shorts</span>
+        <span class="chip" data-val="Threads">🧵 Threads</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="opp.tags">創作者標籤需求（可多選）</label>
+      <div class="chip-group" id="tagChips">
+        <span class="chip" data-val="美妝">美妝</span>
+        <span class="chip" data-val="3C">3C</span>
+        <span class="chip" data-val="美食">美食</span>
+        <span class="chip" data-val="親子">親子</span>
+        <span class="chip" data-val="學生族群">學生族群</span>
+        <span class="chip" data-val="知識型">知識型</span>
+        <span class="chip" data-val="健身">健身</span>
+        <span class="chip" data-val="時尚">時尚</span>
+        <span class="chip" data-val="旅遊">旅遊</span>
+        <span class="chip" data-val="寵物">寵物</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label data-i18n="opp.category">類別關鍵字</label>
+        <input class="form-control" id="n_category" placeholder="beauty / coffee / fitness">
+      </div>
+      <div class="form-group">
+        <label data-i18n="opp.region">地區</label>
+        <select class="form-control" id="n_region">
+          <option value="全台">全台</option>
+          <option value="北部">北部（雙北、桃竹）</option>
+          <option value="中部">中部（中彰投）</option>
+          <option value="南部">南部（雲嘉南高屏）</option>
+          <option value="東部">東部（宜花東）</option>
+          <option value="海外">海外</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label data-i18n="opp.budgetMin">最低報酬 (TWD)</label>
+        <input class="form-control" type="number" id="n_budgetMin" placeholder="2000">
+      </div>
+      <div class="form-group">
+        <label data-i18n="opp.budgetMax">最高報酬 (TWD)</label>
+        <input class="form-control" type="number" id="n_budgetMax" placeholder="8000">
+      </div>
+      <div class="form-group">
+        <label data-i18n="opp.minFollowers">最低粉絲數</label>
+        <input class="form-control" type="number" id="n_min" placeholder="5000">
+      </div>
+      <div class="form-group">
+        <label data-i18n="opp.deadline">截止日期</label>
+        <input class="form-control" type="date" id="n_deadline">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+      <label class="toggle-row">
+        <input type="checkbox" id="n_sample">
+        <span data-i18n="opp.provideSample">📦 可寄送樣品</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="n_commission">
+        <span data-i18n="opp.offerCommission">💸 提供分潤</span>
+      </label>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn btn-secondary" id="newCloseBtn">取消</button>
+      <button class="btn btn-gradient" id="newSaveBtn">
+        <span data-i18n="opp.publishBtn">發布商機</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 查看應徵者 Modal -->
+<div class="modal-bg" id="appsModal">
+  <div class="modal" style="width:760px;">
+    <h3 id="appsTitle">📥 應徵者列表</h3>
+    <div id="appsList"></div>
+    <div style="margin-top:14px;text-align:right;">
+      <button class="btn btn-secondary" id="appsCloseBtn">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("opportunities");
+const myBrand = getUser().name || "我的品牌";
+
+// Chip 多選邏輯
+function setupChips(containerId) {
+  const container = document.getElementById(containerId);
+  container.addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    if (chip) chip.classList.toggle("active");
+  });
+}
+setupChips("platformChips");
+setupChips("tagChips");
+
+function getChipValues(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .chip.active`))
+    .map(c => c.dataset.val).join(",");
+}
+
+async function loadOpps() {
+  const list = await apiGet("/opportunities?brand=" + encodeURIComponent(myBrand));
+  const grid = document.getElementById("oppList");
+  const empty = document.getElementById("emptyState");
+
+  if (!list || list.length === 0) {
+    grid.style.display = "none";
+    empty.style.display = "block";
+    return;
+  }
+  grid.style.display = "grid";
+  empty.style.display = "none";
+  grid.innerHTML = "";
+
+  list.forEach((o, i) => {
+    const card = document.createElement("div");
+    card.className = "opp-card";
+    card.style.animationDelay = (i * 0.04) + "s";
+
+    const platforms = (o.platforms || "").split(",").filter(p=>p);
+    const platIcons = { "Instagram":"📷", "TikTok":"🎵", "YouTube":"▶️", "Threads":"🧵" };
+    const platBadges = platforms.map(p =>
+      `<span class="opp-tag">${platIcons[p]||""} ${p}</span>`).join("");
+
+    const budgetText = o.budget_min === o.budget_max
+      ? `NT$ ${o.budget_max.toLocaleString()}`
+      : `NT$ ${o.budget_min.toLocaleString()}-${o.budget_max.toLocaleString()}`;
+
+    card.innerHTML = `
+      <div class="brand-row">
+        <div class="brand-avatar">${initials(o.brand_name)}</div>
+        <div><div class="brand-name">${o.brand_name}</div></div>
+        <span style="margin-left:auto;" class="opp-tag ${o.status === 'open' ? '' : 'category'}">
+          ${o.status === 'open' ? '🟢 開放中' : '已關閉'}
+        </span>
+      </div>
+      <h4>${o.title}${o.title_en ? `<div style="font-size:12px;font-weight:400;color:var(--text-muted);margin-top:2px;">${o.title_en}</div>` : ''}</h4>
+      <p class="desc">${o.description || "(未填寫說明)"}</p>
+      <div class="opp-meta">
+        <span class="opp-tag budget">💰 ${budgetText}</span>
+        <span class="opp-tag category">${o.category || "通用"}</span>
+        ${platBadges}
+        <span class="opp-tag">📍 ${o.region || "全台"}</span>
+        <span class="opp-tag">≥${fmtNumber(o.min_followers)} 粉絲</span>
+        ${o.provides_sample ? `<span class="opp-tag" style="background:var(--success-soft);color:var(--success);">📦 寄樣</span>` : ""}
+        ${o.offers_commission ? `<span class="opp-tag" style="background:rgba(245,158,11,0.1);color:var(--warning);">💸 分潤</span>` : ""}
+        ${o.deadline ? `<span class="opp-tag">⏰ ${o.deadline}</span>` : ""}
+      </div>
+      <div class="opp-footer">
+        <span class="applications-count">📥 ${o.application_count} 位應徵者</span>
+        <div style="display:flex;gap:6px;">
+          <button class="mini-btn view-btn" data-id="${o.id}" data-title="${o.title}">查看應徵</button>
+          <button class="mini-btn" data-toggle="${o.id}" data-status="${o.status}">
+            ${o.status === 'open' ? '關閉' : '重開'}
+          </button>
+          <button class="mini-btn" data-del="${o.id}" style="color:var(--danger);">刪除</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll(".view-btn").forEach(b => {
+    b.addEventListener("click", () => viewApplications(b.dataset.id, b.dataset.title));
+  });
+  grid.querySelectorAll("[data-toggle]").forEach(b => {
+    b.addEventListener("click", async () => {
+      const newStatus = b.dataset.status === "open" ? "closed" : "open";
+      await apiPut("/opportunities/" + b.dataset.toggle, { status: newStatus });
+      toast("已更新商機狀態");
+      loadOpps();
+    });
+  });
+  grid.querySelectorAll("[data-del]").forEach(b => {
+    b.addEventListener("click", async () => {
+      if (!confirm("確定要刪除這則商機？應徵紀錄也會一併刪除。")) return;
+      await apiDelete("/opportunities/" + b.dataset.del);
+      toast("已刪除", "info");
+      loadOpps();
+    });
+  });
+}
+
+document.getElementById("newBtn").addEventListener("click", () => {
+  document.getElementById("newModal").classList.add("show");
+});
+document.getElementById("newCloseBtn").addEventListener("click", () => {
+  document.getElementById("newModal").classList.remove("show");
+});
+
+document.getElementById("newSaveBtn").addEventListener("click", async () => {
+  const title = document.getElementById("n_title").value.trim();
+  if (!title) { toast("請輸入活動標題", "error"); return; }
+  await apiPost("/opportunities", {
+    brand_name:        myBrand,
+    title,
+    title_en:          document.getElementById("n_titleEn").value,
+    description:       document.getElementById("n_desc").value,
+    category:          document.getElementById("n_category").value,
+    tags:              getChipValues("tagChips"),
+    platforms:         getChipValues("platformChips"),
+    region:            document.getElementById("n_region").value,
+    budget_min:        document.getElementById("n_budgetMin").value,
+    budget_max:        document.getElementById("n_budgetMax").value,
+    min_followers:     document.getElementById("n_min").value,
+    provides_sample:   document.getElementById("n_sample").checked ? 1 : 0,
+    offers_commission: document.getElementById("n_commission").checked ? 1 : 0,
+    deadline:          document.getElementById("n_deadline").value,
+    status:            "open",
+  });
+  toast("商機已發布！所有創作者會收到站內通知 🎯");
+  document.getElementById("newModal").classList.remove("show");
+  // 清空欄位
+  ["n_title","n_titleEn","n_desc","n_category","n_budgetMin","n_budgetMax","n_min","n_deadline"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  document.querySelectorAll(".chip.active").forEach(c => c.classList.remove("active"));
+  document.getElementById("n_sample").checked = false;
+  document.getElementById("n_commission").checked = false;
+  loadOpps();
+});
+
+async function viewApplications(oppId, oppTitle) {
+  document.getElementById("appsTitle").textContent = `📥 ${oppTitle} — 應徵者列表`;
+  document.getElementById("appsModal").classList.add("show");
+  const apps = await apiGet("/applications?opportunity_id=" + oppId);
+  const box = document.getElementById("appsList");
+  if (!apps || apps.length === 0) {
+    box.innerHTML = `<div class="empty-state"><p>還沒有人應徵這則商機</p></div>`;
+    return;
+  }
+
+  const statusLabels = {
+    pending: "⏳ 待審核", reviewing: "🔍 審核中", need_docs: "📋 需補件",
+    accepted: "✅ 已錄取", rejected: "❌ 已婉拒",
+    payment_pending: "💰 付款中", paid: "💵 已付款", completed: "🏁 已完成"
+  };
+
+  box.innerHTML = apps.map(a => `
+    <div class="card" style="margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div class="avatar" style="width:40px;height:40px;font-size:16px;">${initials(a.influencer_name)}</div>
+        <div style="flex:1;">
+          <strong>${a.influencer_name}</strong>
+          <div style="font-size:12px;color:var(--text-muted);">${a.created_at}${a.platform ? ' · '+a.platform : ''} · ${a.delivery_days || 7} 天交付</div>
+        </div>
+        <span class="score-badge status-${a.status === 'pending' || a.status === 'reviewing' || a.status === 'need_docs' ? 'pending' : a.status === 'accepted' || a.status === 'paid' || a.status === 'completed' || a.status === 'payment_pending' ? 'accepted' : 'rejected'}">${statusLabels[a.status] || a.status}</span>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;margin:8px 0;">${a.pitch || "(無自我介紹)"}</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="opp-tag budget">期望報酬 NT$ ${(a.proposed_rate || 0).toLocaleString()}</span>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+          ${nextActionButtons(a)}
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  // 綁定各按鈕事件
+  box.querySelectorAll("[data-action]").forEach(b => {
+    b.addEventListener("click", async () => {
+      await apiPut("/applications/" + b.dataset.appId, { status: b.dataset.action });
+      toast("已更新狀態 · 已寄站內通知給創作者");
+      viewApplications(oppId, oppTitle);
+      loadOpps();
+    });
+  });
+}
+
+// 根據目前狀態決定可進行的下一步動作
+function nextActionButtons(a) {
+  const id = a.id;
+  switch (a.status) {
+    case "pending":
+      return `
+        <button class="mini-btn" data-app-id="${id}" data-action="reviewing">→ 審核中</button>
+        <button class="mini-btn" data-app-id="${id}" data-action="need_docs">→ 補件</button>
+        <button class="mini-btn" data-app-id="${id}" data-action="accepted" style="color:var(--success);border-color:var(--success);">✓ 錄取</button>
+        <button class="mini-btn" data-app-id="${id}" data-action="rejected" style="color:var(--danger);">✗ 婉拒</button>
+      `;
+    case "reviewing":
+    case "need_docs":
+      return `
+        <button class="mini-btn" data-app-id="${id}" data-action="accepted" style="color:var(--success);border-color:var(--success);">✓ 錄取</button>
+        <button class="mini-btn" data-app-id="${id}" data-action="rejected" style="color:var(--danger);">✗ 婉拒</button>
+      `;
+    case "accepted":
+      return `<button class="mini-btn" data-app-id="${id}" data-action="payment_pending">→ 進入付款</button>`;
+    case "payment_pending":
+      return `<button class="mini-btn" data-app-id="${id}" data-action="paid" style="color:var(--success);">✓ 已付款</button>`;
+    case "paid":
+      return `<button class="mini-btn" data-app-id="${id}" data-action="completed">→ 標記完成</button>`;
+    default:
+      return "";
+  }
+}
+
+document.getElementById("appsCloseBtn").addEventListener("click", () => {
+  document.getElementById("appsModal").classList.remove("show");
+});
+
+loadOpps();
+</script>
+</body>
+</html>

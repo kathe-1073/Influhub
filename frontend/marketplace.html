@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>商機市集 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.chip { padding:5px 11px; border:1px solid var(--border); border-radius:999px; font-size:12px; cursor:pointer; background:var(--surface); color:var(--text-secondary); transition:0.15s; user-select:none; }
+.chip:hover { border-color:var(--primary-light); }
+.chip.active { background:var(--gradient); color:#fff; border-color:transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2 data-i18n="market.title">商機市集 🛍️</h2>
+        <p class="subtitle" data-i18n="market.subtitle">瀏覽商家發布的合作活動，找到合適的就主動應徵</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;">
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="market.filterCat">類別關鍵字</label>
+          <input class="form-control" id="f_category" placeholder="搜尋 beauty / coffee...">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="market.filterBudget">最低報酬 (NTD)</label>
+          <input class="form-control" type="number" id="f_minBudget" placeholder="0">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>地區</label>
+          <select class="form-control" id="f_region">
+            <option value="">所有地區</option>
+            <option value="全台">全台</option>
+            <option value="北部">北部</option>
+            <option value="中部">中部</option>
+            <option value="南部">南部</option>
+            <option value="東部">東部</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label style="font-size:13px;color:var(--text-secondary);">平台</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;" id="platformFilter">
+          <span class="chip" data-val="Instagram">📷 IG</span>
+          <span class="chip" data-val="TikTok">🎵 TikTok</span>
+          <span class="chip" data-val="YouTube">▶️ YouTube</span>
+          <span class="chip" data-val="Threads">🧵 Threads</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;align-items:center;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" id="f_sample"> 📦 限「可寄樣」
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" id="f_commission"> 💸 限「有分潤」
+        </label>
+        <button class="btn btn-gradient" id="filterBtn" style="margin-left:auto;">
+          <span data-i18n="market.filterApply">套用篩選</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="opp-grid" id="oppList"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <p>目前沒有符合條件的開放商機</p>
+    </div>
+  </main>
+</div>
+
+<!-- 應徵 Modal -->
+<div class="modal-bg" id="applyModal">
+  <div class="modal">
+    <h3 data-i18n="apply.title">✉️ 應徵這則商機</h3>
+    <div id="oppPreview" style="background:var(--gradient-soft);padding:14px;border-radius:var(--radius);margin-bottom:18px;font-size:13px;"></div>
+
+    <div class="form-group">
+      <label data-i18n="apply.yourName">你的名稱</label>
+      <input class="form-control" id="a_name" placeholder="例：小美的美妝日記">
+    </div>
+    <div class="form-group">
+      <label data-i18n="apply.pitch">給商家的訊息（自我介紹、合作意願）</label>
+      <textarea class="form-control" id="a_pitch" rows="5"
+        data-i18n-placeholder="apply.pitchPh"
+        placeholder="嗨～我是一位專注於日常彩妝分享的微網紅..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label data-i18n="apply.rate">期望報酬 (NTD)</label>
+        <input class="form-control" type="number" id="a_rate" placeholder="3000">
+      </div>
+      <div class="form-group">
+        <label data-i18n="apply.deliveryDays">預計交付天數</label>
+        <input class="form-control" type="number" id="a_days" value="7">
+      </div>
+      <div class="form-group">
+        <label data-i18n="apply.platform">預計合作平台</label>
+        <select class="form-control" id="a_platform">
+          <option value="">不指定</option>
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="YouTube">YouTube</option>
+          <option value="Threads">Threads</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-secondary" id="applyCloseBtn" data-i18n="common.cancel">取消</button>
+      <button class="btn btn-gradient" id="applySaveBtn" data-i18n="apply.submit">送出應徵 →</button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("marketplace");
+const myName = getUser().name || "我";
+let currentOpp = null;
+
+// 平台 chip 篩選
+document.getElementById("platformFilter").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (chip) {
+    chip.classList.toggle("active");
+    load();
+  }
+});
+
+function getActivePlatforms() {
+  return Array.from(document.querySelectorAll("#platformFilter .chip.active"))
+    .map(c => c.dataset.val);
+}
+
+async function load() {
+  const cat = document.getElementById("f_category").value.toLowerCase();
+  const minBudget = parseInt(document.getElementById("f_minBudget").value || "0");
+  const region = document.getElementById("f_region").value;
+  const platforms = getActivePlatforms();
+  const needSample = document.getElementById("f_sample").checked;
+  const needComm = document.getElementById("f_commission").checked;
+
+  const list = await apiGet("/opportunities?status=open");
+  const grid = document.getElementById("oppList");
+  const empty = document.getElementById("emptyState");
+
+  let filtered = list.filter(o => {
+    if (cat && !((o.category || "").toLowerCase().includes(cat)
+              || (o.title || "").toLowerCase().includes(cat)
+              || (o.tags || "").toLowerCase().includes(cat))) return false;
+    if (o.budget_max < minBudget) return false;
+    if (region && o.region !== region && o.region !== "全台") return false;
+    if (platforms.length > 0) {
+      const oppPlats = (o.platforms || "").split(",");
+      if (!platforms.some(p => oppPlats.includes(p))) return false;
+    }
+    if (needSample && !o.provides_sample) return false;
+    if (needComm && !o.offers_commission) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    grid.style.display = "none";
+    empty.style.display = "block";
+    return;
+  }
+  grid.style.display = "grid";
+  empty.style.display = "none";
+  grid.innerHTML = "";
+
+  const lang = getLang();
+  const platIcons = { "Instagram":"📷", "TikTok":"🎵", "YouTube":"▶️", "Threads":"🧵" };
+
+  filtered.forEach((o, i) => {
+    const card = document.createElement("div");
+    card.className = "opp-card";
+    card.style.animationDelay = (i * 0.04) + "s";
+
+    const displayTitle = (lang === "en" && o.title_en) ? o.title_en : o.title;
+    const platforms = (o.platforms || "").split(",").filter(p=>p);
+    const platBadges = platforms.map(p =>
+      `<span class="opp-tag">${platIcons[p]||""} ${p}</span>`).join("");
+    const budgetText = o.budget_min === o.budget_max
+      ? `NT$ ${o.budget_max.toLocaleString()}`
+      : `NT$ ${o.budget_min.toLocaleString()}-${o.budget_max.toLocaleString()}`;
+
+    card.innerHTML = `
+      <div class="brand-row">
+        <div class="brand-avatar">${initials(o.brand_name)}</div>
+        <div><div class="brand-name">${o.brand_name}</div></div>
+      </div>
+      <h4>${displayTitle}</h4>
+      <p class="desc">${o.description || "(未填寫說明)"}</p>
+      <div class="opp-meta">
+        <span class="opp-tag budget">💰 ${budgetText}</span>
+        <span class="opp-tag category">${o.category || "通用"}</span>
+        ${platBadges}
+        <span class="opp-tag">📍 ${o.region || "全台"}</span>
+        ${o.provides_sample ? `<span class="opp-tag" style="background:var(--success-soft);color:var(--success);">📦 寄樣</span>` : ""}
+        ${o.offers_commission ? `<span class="opp-tag" style="background:rgba(245,158,11,0.1);color:var(--warning);">💸 分潤</span>` : ""}
+        ${o.deadline ? `<span class="opp-tag">⏰ ${o.deadline}</span>` : ""}
+      </div>
+      <div class="opp-footer">
+        <span class="applications-count">已有 ${o.application_count} 位應徵</span>
+        <button class="btn btn-gradient apply-btn" data-id="${o.id}">
+          <span data-i18n="market.apply">應徵</span>
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+    card.querySelector(".apply-btn").addEventListener("click", () => openApply(o));
+  });
+}
+
+function openApply(o) {
+  currentOpp = o;
+  const lang = getLang();
+  const t = (lang === "en" && o.title_en) ? o.title_en : o.title;
+  document.getElementById("oppPreview").innerHTML = `
+    <strong>${t}</strong> — ${o.brand_name}<br>
+    <span style="color:var(--text-muted);">${o.category || "通用"} · NT$ ${o.budget_min.toLocaleString()}-${o.budget_max.toLocaleString()} · 需要 ${fmtNumber(o.min_followers)}+ 粉絲</span>
+  `;
+  document.getElementById("a_name").value = myName;
+  document.getElementById("a_rate").value = o.budget_max;
+  document.getElementById("applyModal").classList.add("show");
+}
+
+document.getElementById("applyCloseBtn").addEventListener("click", () => {
+  document.getElementById("applyModal").classList.remove("show");
+});
+
+document.getElementById("applySaveBtn").addEventListener("click", async () => {
+  if (!currentOpp) return;
+  const name  = document.getElementById("a_name").value.trim();
+  const pitch = document.getElementById("a_pitch").value.trim();
+  if (!name || !pitch) {
+    toast("請填寫名稱與自我介紹", "error");
+    return;
+  }
+  await apiPost("/applications", {
+    opportunity_id:  currentOpp.id,
+    influencer_name: name,
+    pitch,
+    proposed_rate:   document.getElementById("a_rate").value,
+    delivery_days:   document.getElementById("a_days").value,
+    platform:        document.getElementById("a_platform").value,
+  });
+  toast("應徵已送出！商家會收到站內通知 📨");
+  document.getElementById("applyModal").classList.remove("show");
+  document.getElementById("a_pitch").value = "";
+  load();
+});
+
+document.getElementById("filterBtn").addEventListener("click", load);
+document.getElementById("f_category").addEventListener("keydown", e => {
+  if (e.key === "Enter") load();
+});
+
+load();
+</script>
+</body>
+</html>

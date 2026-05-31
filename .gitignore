@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+backend/.env
+backend/platform.db
+
+# C 編譯後的二進位
+c_engine/matcher
+c_engine/matcher.exe
+c_engine/analytics
+c_engine/analytics.exe
+*.o
+
+# IDE
+.vscode/
+.idea/
+
+# 系統
+.DS_Store
+Thumbs.db
+
+# Node / 報告產生器中間檔
+node_modules/
+package-lock.json

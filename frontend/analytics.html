@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>成效分析 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2>成效分析</h2>
+        <p class="subtitle">由 C 引擎計算 ROI 與互動率 · Chart.js 視覺化</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">總投入成本</div><div class="value" id="kpi-cost">-</div></div>
+      <div class="kpi"><div class="label">總帶來營收</div><div class="value" id="kpi-rev">-</div></div>
+      <div class="kpi"><div class="label">整體 ROI</div>  <div class="value" id="kpi-roi" style="color:var(--success);">-</div></div>
+      <div class="kpi"><div class="label">平均互動率</div><div class="value" id="kpi-eng">-</div></div>
+    </div>
+
+    <div id="best" style="display:none;background:var(--gradient-soft);padding:14px 20px;border-radius:var(--radius);margin-bottom:20px;font-weight:600;border:1px solid var(--border);">
+      <span style="color:var(--primary);">🏆 表現最佳的合作網紅：</span>
+      <span id="best-name" style="color:var(--text);"></span>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="margin-bottom:16px;font-size:16px;">各網紅 ROI 比較</h3>
+      <canvas id="roiChart" height="80"></canvas>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:16px;font-size:16px;">各網紅互動率比較</h3>
+      <canvas id="engChart" height="80"></canvas>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("analytics");
+
+// 根據主題決定圖表顏色
+function getChartColors() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  return {
+    text: isDark ? "#d1d5db" : "#4b5563",
+    grid: isDark ? "#2a2a35" : "#e5e7eb",
+  };
+}
+
+let roiChart, engChart;
+
+(async function init() {
+  const data = await apiGet("/analytics");
+  if (data.error) {
+    toast(data.error, "error");
+    return;
+  }
+  const s = data.summary;
+  document.getElementById("kpi-cost").textContent = "$" + s.total_cost.toLocaleString();
+  document.getElementById("kpi-rev").textContent  = "$" + s.total_revenue.toLocaleString();
+  document.getElementById("kpi-roi").textContent  = s.overall_roi.toFixed(1) + "%";
+  document.getElementById("kpi-eng").textContent  = s.avg_engagement_rate.toFixed(2) + "%";
+  document.getElementById("best").style.display = "block";
+  document.getElementById("best-name").textContent = s.best_performer;
+
+  const labels = data.campaigns.map(c => c.name);
+  const rois   = data.campaigns.map(c => c.roi);
+  const engs   = data.campaigns.map(c => c.engagement_rate);
+
+  drawCharts(labels, rois, engs);
+
+  // 主題切換時重繪圖表
+  const observer = new MutationObserver(() => {
+    if (roiChart) roiChart.destroy();
+    if (engChart) engChart.destroy();
+    drawCharts(labels, rois, engs);
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+
+function drawCharts(labels, rois, engs) {
+  const c = getChartColors();
+  const grad = ctx => {
+    const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 280);
+    g.addColorStop(0, "#6366f1");
+    g.addColorStop(1, "#ec4899");
+    return g;
+  };
+  const gradGreen = ctx => {
+    const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 280);
+    g.addColorStop(0, "#10b981");
+    g.addColorStop(1, "#059669");
+    return g;
+  };
+
+  const baseOpts = {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: c.text }, grid: { color: c.grid } },
+      y: { ticks: { color: c.text }, grid: { color: c.grid }, beginAtZero: true },
+    },
+  };
+
+  roiChart = new Chart(document.getElementById("roiChart"), {
+    type: "bar",
+    data: { labels, datasets: [{
+      label: "ROI (%)", data: rois,
+      backgroundColor: grad, borderRadius: 8,
+    }]},
+    options: baseOpts,
+  });
+
+  engChart = new Chart(document.getElementById("engChart"), {
+    type: "bar",
+    data: { labels, datasets: [{
+      label: "互動率 (%)", data: engs,
+      backgroundColor: gradGreen, borderRadius: 8,
+    }]},
+    options: baseOpts,
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>找創作者 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2 data-i18n="search.title">找創作者</h2>
+        <p class="subtitle" data-i18n="search.subtitle">由 C 引擎運算 · 加入在地化、平台、樣品分潤等 6 項權重</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:14px;">
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="search.cat">產品類別 / 關鍵字</label>
+          <input class="form-control" id="category" placeholder="如：beauty / coffee / 美妝">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="search.platform">平台偏好</label>
+          <select class="form-control" id="platform">
+            <option value="" data-i18n="search.platformAny">不限平台</option>
+            <option value="Instagram">Instagram</option>
+            <option value="TikTok">TikTok</option>
+            <option value="YouTube">YouTube</option>
+            <option value="Threads">Threads</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="search.minF">最低粉絲數</label>
+          <input class="form-control" type="number" id="minF" value="3000">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="search.maxF">最高粉絲數</label>
+          <input class="form-control" type="number" id="maxF" value="50000">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label data-i18n="search.topN">推薦人數</label>
+          <input class="form-control" type="number" id="topN" value="10">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:16px;margin-top:14px;align-items:center;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" id="registeredOnly" checked>
+          <span><strong>✓ 僅顯示已註冊創作者</strong>（在平台上有檔案的）</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" id="needSamples">
+          <span data-i18n="search.needSamples">限「可寄樣品」</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" id="needCommission">
+          <span data-i18n="search.needComm">限「接受分潤」</span>
+        </label>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;margin-top:16px;">
+        <button class="btn btn-gradient" id="searchBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="search.run">開始搜尋</span>
+        </button>
+        <span id="status" style="color:var(--text-muted);font-size:13px;"></span>
+      </div>
+    </div>
+
+    <div class="influencer-grid" id="results"></div>
+  </main>
+</div>
+
+<!-- 邀約信生成 modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3>✉️ 生成 AI 邀約信</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group"><label>品牌名稱</label><input class="form-control" id="m_brand" placeholder="如：清大咖啡"></div>
+      <div class="form-group"><label>推廣產品</label><input class="form-control" id="m_product" placeholder="如：冰滴咖啡新品"></div>
+      <div class="form-group"><label>語氣</label>
+        <select class="form-control" id="m_tone">
+          <option value="friendly">親切自然</option>
+          <option value="professional">專業正式</option>
+          <option value="fun">活潑有趣</option>
+          <option value="luxury">精緻高端</option>
+        </select>
+      </div>
+      <div class="form-group"><label>預算 (NTD)</label><input class="form-control" id="m_budget" placeholder="3000"></div>
+    </div>
+    <button class="btn btn-gradient" id="genBtn">✨ 生成邀約信</button>
+    <div class="form-group" style="margin-top:16px;">
+      <label>邀約信內容（可手動編輯）</label>
+      <textarea class="form-control" id="m_invitation" rows="10"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-secondary" id="closeBtn">取消</button>
+      <button class="btn btn-gradient" id="sendBtn">送出邀約 →</button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("search");
+
+let currentInfluencer = null;
+
+document.getElementById("searchBtn").addEventListener("click", search);
+
+async function search() {
+  await refreshFavorites();
+  const btn = document.getElementById("searchBtn");
+  const status = document.getElementById("status");
+  const grid = document.getElementById("results");
+
+  btn.innerHTML = '<span class="spinner"></span> ' + t("common.loading");
+  btn.disabled = true;
+  status.textContent = "呼叫 C 引擎計算匹配分數...";
+
+  grid.innerHTML = Array(6).fill(0).map(() => `
+    <div class="influencer-card">
+      <div style="display:flex;gap:12px;align-items:center;">
+        <div class="skeleton" style="width:52px;height:52px;border-radius:50%;"></div>
+        <div style="flex:1;">
+          <div class="skeleton" style="height:16px;width:60%;margin-bottom:6px;"></div>
+          <div class="skeleton" style="height:12px;width:40%;"></div>
+        </div>
+      </div>
+      <div class="skeleton" style="height:60px;margin:14px 0;"></div>
+      <div class="skeleton" style="height:36px;"></div>
+    </div>
+  `).join("");
+
+  const t0 = performance.now();
+  const res = await apiPost("/match", {
+    category:        document.getElementById("category").value,
+    min_followers:   parseInt(document.getElementById("minF").value),
+    max_followers:   parseInt(document.getElementById("maxF").value),
+    top_n:           parseInt(document.getElementById("topN").value),
+    platform:        document.getElementById("platform").value,
+    need_samples:    document.getElementById("needSamples").checked ? 1 : 0,
+    need_commission: document.getElementById("needCommission").checked ? 1 : 0,
+    registered_only: document.getElementById("registeredOnly").checked ? 1 : 0,
+  });
+  const elapsed = (performance.now() - t0).toFixed(0);
+
+  btn.innerHTML = '🔍 <span>' + t("search.run") + '</span>';
+  btn.disabled = false;
+
+  if (res.error) {
+    status.textContent = "錯誤：" + res.error;
+    grid.innerHTML = "";
+    toast("搜尋失敗：" + res.error, "error");
+    return;
+  }
+  status.innerHTML = t("search.found", {n: `<strong>${res.length}</strong>`}) + " · " + t("search.cost", {ms: elapsed});
+  renderResults(res);
+}
+
+function platformIcon(p) {
+  const icons = {
+    "Instagram": "📷", "YouTube": "▶️", "TikTok": "🎵", "Threads": "🧵"
+  };
+  return icons[p] || "📱";
+}
+
+let favoritedIds = new Set();
+let favoriteMap = {};  // influencer_id -> favorite_record_id
+
+async function refreshFavorites() {
+  const favs = await loadFavorites(getUser().name || "我的品牌");
+  favoritedIds = new Set(favs.map(f => f.influencer_id));
+  favoriteMap = {};
+  favs.forEach(f => favoriteMap[f.influencer_id] = f.id);
+}
+
+function renderResults(list) {
+  const grid = document.getElementById("results");
+  const lang = getLang();
+  grid.innerHTML = "";
+  list.forEach((inf, i) => {
+    const card = document.createElement("div");
+    card.className = "influencer-card";
+    card.style.animationDelay = (i * 0.04) + "s";
+
+    const displayName = (lang === "en" && inf.name_en) ? inf.name_en : inf.name;
+    const sampleBadge = inf.accepts_samples
+      ? `<span class="opp-tag" style="background:var(--success-soft);color:var(--success);">📦 ${lang==="zh"?"可寄樣":"Samples OK"}</span>` : "";
+    const commBadge = inf.accepts_commission
+      ? `<span class="opp-tag" style="background:rgba(245,158,11,0.1);color:var(--warning);">💸 ${lang==="zh"?"接受分潤":"Commission"}</span>` : "";
+    const regBadge = inf.is_registered
+      ? `<span class="opp-tag" style="background:var(--gradient);color:#fff;font-weight:700;">✓ 已註冊</span>`
+      : `<span class="opp-tag" style="background:var(--bg-hover);color:var(--text-muted);">未註冊</span>`;
+    const tagsList = (inf.tags || "").split(";").filter(t=>t).slice(0,3).map(tg =>
+      `<span class="opp-tag" style="font-size:10px;">${tg}</span>`).join("");
+    const isFav = favoritedIds.has(inf.id);
+
+    card.innerHTML = `
+      <div class="fav-star ${isFav ? 'faved' : ''}" data-inf-id="${inf.id}" data-inf-name="${inf.name}" title="${isFav?'移除收藏':'加入收藏'}">
+        ${ICONS.star}
+      </div>`;
+    card.innerHTML += `
+      <div class="top">
+        <div class="avatar">${initials(displayName)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="name">${displayName}</div>
+          <div class="platform">${platformIcon(inf.platform)} ${inf.platform} · ${inf.location}</div>
+        </div>
+        <span class="score-badge ${scoreClass(inf.match_score)}">${inf.match_score.toFixed(0)}</span>
+      </div>
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-label" data-i18n="card.followers">${t("card.followers")}</div>
+          <div class="stat-value">${fmtNumber(inf.followers)}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label" data-i18n="card.engagement">${t("card.engagement")}</div>
+          <div class="stat-value">${(inf.engagement_rate*100).toFixed(2)}%</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label" data-i18n="card.category">${t("card.category")}</div>
+          <div class="stat-value" style="font-size:13px;">${inf.category}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label" data-i18n="card.weeklyPosts">${t("card.weeklyPosts")}</div>
+          <div class="stat-value">${inf.posts_per_week}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;">
+        ${regBadge}${tagsList}${sampleBadge}${commBadge}
+      </div>
+      <button class="btn btn-gradient" style="width:100%;">
+        <span data-i18n="search.sendInvite">${t("search.sendInvite")}</span>
+      </button>
+    `;
+    // 主按鈕（發送邀約）
+    card.querySelector("button.btn-gradient").addEventListener("click", () => {
+      currentInfluencer = inf;
+      document.getElementById("modal").classList.add("show");
+      document.getElementById("m_invitation").value = "";
+    });
+    // 收藏星星
+    const star = card.querySelector(".fav-star");
+    star.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const id = parseInt(star.dataset.infId);
+      const name = star.dataset.infName;
+      const brand = getUser().name || "我的品牌";
+      if (favoritedIds.has(id)) {
+        await removeFavorite(favoriteMap[id]);
+        favoritedIds.delete(id);
+        delete favoriteMap[id];
+        star.classList.remove("faved");
+        toast("已移除收藏", "info");
+      } else {
+        const res = await addFavorite(brand, id, name);
+        if (res.success) {
+          favoritedIds.add(id);
+          favoriteMap[id] = res.id;
+          star.classList.add("faved");
+          toast("已加入收藏 ⭐");
+        }
+      }
+    });
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById("closeBtn").addEventListener("click", () => {
+  document.getElementById("modal").classList.remove("show");
+});
+
+document.getElementById("genBtn").addEventListener("click", async () => {
+  if (!currentInfluencer) return;
+  const btn = document.getElementById("genBtn");
+  const ta = document.getElementById("m_invitation");
+  btn.innerHTML = '<span class="spinner"></span> 生成中...';
+  btn.disabled = true;
+  ta.value = "AI 撰寫中，請稍候...";
+
+  const res = await apiPost("/generate_invite", {
+    brand_name:      document.getElementById("m_brand").value || getUser().name,
+    product:         document.getElementById("m_product").value,
+    tone:            document.getElementById("m_tone").value,
+    budget:          document.getElementById("m_budget").value,
+    influencer_name: currentInfluencer.name,
+  });
+  ta.value = res.invitation || "(生成失敗)";
+  btn.innerHTML = '✨ 重新生成';
+  btn.disabled = false;
+});
+
+document.getElementById("sendBtn").addEventListener("click", async () => {
+  if (!currentInfluencer) return;
+  const inv = document.getElementById("m_invitation").value.trim();
+  if (!inv) { toast("邀約信內容不可為空", "error"); return; }
+  await apiPost("/campaigns", {
+    brand_name:      document.getElementById("m_brand").value || getUser().name,
+    influencer_id:   currentInfluencer.id,
+    influencer_name: currentInfluencer.name,
+    product:         document.getElementById("m_product").value,
+    invitation:      inv,
+    status:          "invited",
+  });
+  toast(`邀約已送出給 ${currentInfluencer.name}`, "success");
+  document.getElementById("modal").classList.remove("show");
+});
+
+search();
+</script>
+</body>
+</html>

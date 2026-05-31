@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>收藏的創作者 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2>收藏的創作者 ⭐</h2>
+        <p class="subtitle">您加入收藏的優質創作者清單，方便日後合作</p>
+      </div>
+    </div>
+
+    <div class="influencer-grid" id="favList"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+      <p>還沒收藏任何創作者</p>
+      <a href="search.html" style="display:inline-block;margin-top:8px;">去搜尋創作者 →</a>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("favorites");
+const myBrand = getUser().name || "我的品牌";
+
+async function load() {
+  const list = await loadFavorites(myBrand);
+  const grid = document.getElementById("favList");
+  const empty = document.getElementById("emptyState");
+
+  if (!list || list.length === 0) {
+    grid.style.display = "none";
+    empty.style.display = "block";
+    return;
+  }
+  grid.style.display = "grid";
+  empty.style.display = "none";
+  grid.innerHTML = "";
+
+  list.forEach((f, i) => {
+    const card = document.createElement("div");
+    card.className = "influencer-card";
+    card.style.animationDelay = (i * 0.04) + "s";
+    card.innerHTML = `
+      <div class="top">
+        <div class="avatar">${initials(f.influencer_name)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="name">${f.influencer_name}</div>
+          <div class="platform" style="font-size:11px;">收藏於 ${(f.created_at || "").substring(0,10)}</div>
+        </div>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;min-height:40px;">
+        ${f.note || "(無備註)"}
+      </p>
+      <div style="display:flex;gap:6px;margin-top:10px;">
+        <button class="btn btn-secondary" style="flex:1;font-size:12px;padding:8px;" data-search="${f.influencer_name}">
+          再找一次
+        </button>
+        <button class="btn btn-danger" style="flex:1;font-size:12px;padding:8px;" data-del="${f.id}">
+          移除
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll("[data-del]").forEach(b => {
+    b.addEventListener("click", async () => {
+      if (!confirm("確定移除這位收藏？")) return;
+      await removeFavorite(b.dataset.del);
+      toast("已從收藏中移除", "info");
+      load();
+    });
+  });
+  grid.querySelectorAll("[data-search]").forEach(b => {
+    b.addEventListener("click", () => {
+      location.href = "search.html?q=" + encodeURIComponent(b.dataset.search);
+    });
+  });
+}
+
+load();
+</script>
+</body>
+</html>

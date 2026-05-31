@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>創作者總覽 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2>嗨 <span id="userName">創作者</span> 👋</h2>
+        <p class="subtitle">您的接案概況一目了然</p>
+      </div>
+      <a href="marketplace.html" class="btn btn-gradient">
+        🛍️ 逛商機市集
+      </a>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">總應徵數</div><div class="value" id="kpi-total">0</div></div>
+      <div class="kpi"><div class="label">審核中</div><div class="value" id="kpi-pending" style="color:var(--warning);">0</div></div>
+      <div class="kpi"><div class="label">已錄取</div><div class="value" id="kpi-accepted" style="color:var(--success);">0</div></div>
+      <div class="kpi"><div class="label">累積收入 (NTD)</div><div class="value" id="kpi-income" style="color:var(--success);">$0</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px;">
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-size:16px;">🔥 最新熱門商機</h3>
+        <div id="oppList"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-size:16px;">📨 我的應徵動態</h3>
+        <div id="appsRecent"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("creator-dashboard");
+const myName = getUser().name || "創作者";
+document.getElementById("userName").textContent = myName;
+
+const STATUS_LABELS = {
+  pending: "⏳ 待審核", reviewing: "🔍 審核中", need_docs: "📋 需補件",
+  accepted: "✅ 已錄取", rejected: "❌ 已婉拒",
+  payment_pending: "💰 付款中", paid: "💵 已付款", completed: "🏁 已完成",
+};
+
+(async function init() {
+  // 應徵統計 + 累積收入
+  const apps = await apiGet("/applications?influencer=" + encodeURIComponent(myName));
+  const counts = { pending: 0, reviewing: 0, need_docs: 0, accepted: 0,
+                   rejected: 0, payment_pending: 0, paid: 0, completed: 0 };
+  let income = 0;
+  apps.forEach(a => {
+    counts[a.status] = (counts[a.status] || 0) + 1;
+    if (a.status === "paid" || a.status === "completed") {
+      income += parseInt(a.proposed_rate || 0);
+    }
+  });
+
+  document.getElementById("kpi-total").textContent    = apps.length;
+  document.getElementById("kpi-pending").textContent  = counts.pending + counts.reviewing + counts.need_docs;
+  document.getElementById("kpi-accepted").textContent = counts.accepted + counts.payment_pending;
+  document.getElementById("kpi-income").textContent   = "$" + income.toLocaleString();
+
+  // 最近 5 筆應徵動態
+  const appsRecentBox = document.getElementById("appsRecent");
+  if (apps.length === 0) {
+    appsRecentBox.innerHTML = `<div class="empty-state" style="padding:30px 10px;"><p>還沒應徵過任何商機</p></div>`;
+  } else {
+    appsRecentBox.innerHTML = apps.slice(0, 5).map(a => `
+      <div style="padding:10px;border-bottom:1px solid var(--border);">
+        <div style="font-weight:600;font-size:13px;">${a.opp_title || "(已刪除)"}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <span style="color:var(--text-muted);font-size:12px;">${a.opp_brand || "-"}</span>
+          <span class="score-badge ${
+            ["pending","reviewing","need_docs"].includes(a.status) ? "status-pending" :
+            a.status === "rejected" ? "status-rejected" : "status-accepted"
+          }" style="font-size:10px;">${STATUS_LABELS[a.status] || a.status}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // 最新熱門商機 (取最近 5 則開放中)
+  const opps = await apiGet("/opportunities?status=open");
+  const oppBox = document.getElementById("oppList");
+  if (!opps || opps.length === 0) {
+    oppBox.innerHTML = `<div class="empty-state" style="padding:30px 10px;"><p>目前沒有開放中的商機</p></div>`;
+  } else {
+    const top = opps.slice(0, 5);
+    oppBox.innerHTML = top.map(o => {
+      const budgetText = o.budget_min === o.budget_max
+        ? `NT$ ${o.budget_max.toLocaleString()}`
+        : `NT$ ${o.budget_min.toLocaleString()}-${o.budget_max.toLocaleString()}`;
+      return `
+        <div style="padding:12px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="brand-avatar" style="width:34px;height:34px;border-radius:8px;background:var(--gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">${initials(o.brand_name)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:600;font-size:13px;">${o.title}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${o.brand_name} · ${o.application_count} 位已應徵</div>
+            </div>
+            <span class="opp-tag budget" style="font-size:11px;">${budgetText}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+})();
+</script>
+</body>
+</html>

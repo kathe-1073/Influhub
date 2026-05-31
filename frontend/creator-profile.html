@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>個人檔案 — InfluHub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <h2>個人檔案</h2>
+        <p class="subtitle">完善資料能讓商家更快理解您、提高合作成功率</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+        <div class="avatar" style="width:64px;height:64px;font-size:26px;" id="avatar">?</div>
+        <div>
+          <h3 id="displayName" style="font-size:20px;">創作者</h3>
+          <p style="color:var(--text-muted);font-size:13px;" id="bioPreview">尚未填寫自我介紹</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:18px;font-size:16px;">編輯個人檔案</h3>
+
+      <div class="form-group">
+        <label>自我介紹 (Bio)</label>
+        <textarea class="form-control" id="bio" rows="3"
+          placeholder="例：專注於日常彩妝與小資護膚分享，擅長親切自然風格..."></textarea>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label>主要平台連結 (IG / TikTok / YouTube)</label>
+          <input class="form-control" id="channels"
+            placeholder="https://instagram.com/yourname">
+        </div>
+        <div class="form-group">
+          <label>作品集連結 (URL / Linktree)</label>
+          <input class="form-control" id="portfolio"
+            placeholder="https://linktr.ee/yourname">
+        </div>
+        <div class="form-group">
+          <label>受眾輪廓</label>
+          <input class="form-control" id="audience"
+            placeholder="20-30 歲女性為主、台北/新北">
+        </div>
+        <div class="form-group">
+          <label>合作狀態</label>
+          <select class="form-control" id="available">
+            <option value="1">✅ 開放接案中</option>
+            <option value="0">⏸ 暫停接案</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>報價範圍 - 最低 (NTD)</label>
+          <input class="form-control" type="number" id="rateMin" placeholder="2000">
+        </div>
+        <div class="form-group">
+          <label>報價範圍 - 最高 (NTD)</label>
+          <input class="form-control" type="number" id="rateMax" placeholder="10000">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="toggle-row" style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg-hover);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="invoice">
+          <span>🧾 可開立發票或勞報單（給商家報帳用，台灣常見需求）</span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn btn-gradient" id="saveBtn">儲存個人檔案</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+<script>
+renderSidebar("creator-profile");
+const myName = getUser().name || "創作者";
+document.getElementById("displayName").textContent = myName;
+document.getElementById("avatar").textContent = initials(myName);
+
+async function load() {
+  const p = await apiGet("/profile?name=" + encodeURIComponent(myName));
+  if (!p || !p.name) return;
+  document.getElementById("bio").value       = p.bio || "";
+  document.getElementById("channels").value  = p.channels || "";
+  document.getElementById("portfolio").value = p.portfolio || "";
+  document.getElementById("audience").value  = p.audience || "";
+  document.getElementById("rateMin").value   = p.rate_min || "";
+  document.getElementById("rateMax").value   = p.rate_max || "";
+  document.getElementById("available").value = p.available !== undefined ? p.available : 1;
+  document.getElementById("invoice").checked = !!p.invoice_capable;
+  if (p.bio) {
+    document.getElementById("bioPreview").textContent = p.bio.substring(0, 80) +
+      (p.bio.length > 80 ? "..." : "");
+  }
+}
+
+document.getElementById("saveBtn").addEventListener("click", async () => {
+  await apiPost("/profile", {
+    name:            myName,
+    bio:             document.getElementById("bio").value,
+    channels:        document.getElementById("channels").value,
+    portfolio:       document.getElementById("portfolio").value,
+    audience:        document.getElementById("audience").value,
+    rate_min:        document.getElementById("rateMin").value,
+    rate_max:        document.getElementById("rateMax").value,
+    available:       document.getElementById("available").value,
+    invoice_capable: document.getElementById("invoice").checked ? 1 : 0,
+  });
+  toast("個人檔案已儲存");
+  load();
+});
+
+load();
+</script>
+</body>
+</html>
