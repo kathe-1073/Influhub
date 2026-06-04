@@ -2,7 +2,10 @@
 // script.js v2 - 共用工具 + 深色模式 + Toast + Icon
 // ============================================================
 
-const API = "http://127.0.0.1:5000/api";
+// 自動偵測環境：本機開發用 127.0.0.1:5000，雲端部署用相對路徑
+const API = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+  ? "http://127.0.0.1:5000/api"
+  : "/api";
 
 // ---- 使用者狀態 ----
 function setUser(role, name) {
